@@ -1,4 +1,5 @@
-import { validarToken } from "../routes/usuarios.js";
+
+import jwt from "jsonwebtoken";
 
 export function verificarToken(req, res, next) {
   const autorizacao = req.headers.authorization;
@@ -19,15 +20,18 @@ export function verificarToken(req, res, next) {
 
   const token = partes[1];
 
-  const usuarioId = validarToken(token);
+  try {
+    const dadosToken = jwt.verify(
+      token,
+      process.env.JWT_SECRET
+    );
 
-  if (!usuarioId) {
+    req.usuarioId = dadosToken.id;
+
+    next();
+  } catch (erro) {
     return res.status(401).json({
       mensagem: "Token inválido ou expirado"
     });
   }
-
-  req.usuarioId = usuarioId;
-
-  next();
 }

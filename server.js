@@ -1,4 +1,8 @@
+import "dotenv/config";
 import express from "express";
+import cors from "cors";
+import prisma from "./src/config/prisma.js";
+
 import personagensRoutes from "./src/routes/personagens.js";
 import usuariosRoutes, { fazerLogin } from "./src/routes/usuarios.js";
 import uploadRoutes from "./src/routes/upload.js";
@@ -8,7 +12,7 @@ const app = express();
 const PORT = 3000;
 
 app.use(express.json());
-
+app.use(cors());
 configurarSwagger(app);
 
 app.get("/", (req, res) => {
@@ -18,23 +22,24 @@ app.get("/", (req, res) => {
 });
 
 app.use("/personagens", personagensRoutes);
-
 app.use("/usuarios", usuariosRoutes);
-
 app.post("/login", fazerLogin);
-
 app.use("/upload", uploadRoutes);
 
-try {
+async function iniciarServidor() {
+  try {
+    await prisma.$connect();
 
-await prisma.$connect();
-app.listen(PORT, () => {
-  console.log(`Servidor rodando em http://localhost:${PORT}`);
-});
-} catch (error) {
-  console.error("Erro ao conectar ao banco de dados:", error);
+    console.log("Conexão com o banco realizada com sucesso!");
 
-  await prisma.$disconnect();
-
-  process.exitCode = -1;
+    app.listen(PORT, () => {
+      console.log(`Servidor rodando em http://localhost:${PORT}`);
+    });
+  } catch (erro) {
+    console.error("Erro ao iniciar o servidor:", erro);
+    await prisma.$disconnect();
+    process.exit(1);
+  }
 }
+
+iniciarServidor();
